@@ -71,8 +71,18 @@ public class NotificationController : MonoBehaviour
     ///     A new instance of <see cref="NotificationController.NotificationEntry" /> representing the created
     ///     notification.
     /// </returns>
-    public static NotificationEntry SendNotification(string source, string notification, float duration) =>
-            new(source, notification, duration, Instance.GetAvailableTextPoolEntry(), FontType.JetBrains_Mono, []);
+    public static NotificationEntry SendNotification(string source, string notification, float duration)
+    {
+        NotificationEntry existing = Instance.FindStackableEntry(source, notification);
+
+        if (existing != null)
+        {
+            existing.StackNotification(duration);
+            return existing;
+        }
+
+        return new NotificationEntry(source, notification, duration, Instance.GetAvailableTextPoolEntry(), FontType.JetBrains_Mono, []);
+    }
 
     /// <summary>
     ///     Sends a notification with the specified source, message, and duration.
@@ -84,10 +94,19 @@ public class NotificationController : MonoBehaviour
     /// <returns>
     ///     A new instance of <see cref="NotificationController.NotificationEntry" /> representing the created notification.
     /// </returns>
-    public static NotificationEntry SendNotification(string   source, string notification, float duration,
-                                                     FontType fontType) => new(source, notification, duration,
-            Instance.GetAvailableTextPoolEntry(), fontType,
-            []);
+    public static NotificationEntry SendNotification(string source, string notification, float duration,
+                                                     FontType fontType)
+    {
+        NotificationEntry existing = Instance.FindStackableEntry(source, notification);
+
+        if (existing != null)
+        {
+            existing.StackNotification(duration);
+            return existing;
+        }
+
+        return new NotificationEntry(source, notification, duration, Instance.GetAvailableTextPoolEntry(), fontType, []);
+    }
 
     /// <summary>
     ///     Sends a notification with the specified source, message, duration, and optional font style or styling options.
@@ -100,9 +119,19 @@ public class NotificationController : MonoBehaviour
     ///     A new instance of <see cref="NotificationController.NotificationEntry" /> representing the created notification.
     /// </returns>
     public static NotificationEntry SendNotification(string source, string notification, float duration,
-                                                     params StylingOptions[] stylingOptions) => new(source,
-            notification, duration, Instance.GetAvailableTextPoolEntry(), FontType.JetBrains_Mono,
-            stylingOptions);
+                                                     params StylingOptions[] stylingOptions)
+    {
+        NotificationEntry existing = Instance.FindStackableEntry(source, notification);
+
+        if (existing != null)
+        {
+            existing.StackNotification(duration);
+            return existing;
+        }
+
+        return new NotificationEntry(source, notification, duration, Instance.GetAvailableTextPoolEntry(), FontType.JetBrains_Mono,
+                stylingOptions);
+    }
 
     /// <summary>
     ///     Sends a notification with the specified source, message, duration, font type, and styling options.
@@ -117,9 +146,24 @@ public class NotificationController : MonoBehaviour
     ///     notification.
     /// </returns>
     public static NotificationEntry SendNotification(string   source,   string notification, float duration,
-                                                     FontType fontType, params StylingOptions[] stylingOptions) => new(
-            source, notification, duration, Instance.GetAvailableTextPoolEntry(), fontType,
-            stylingOptions);
+                                                     FontType fontType, params StylingOptions[] stylingOptions)
+    {
+        NotificationEntry existing = Instance.FindStackableEntry(source, notification);
+
+        if (existing != null)
+        {
+            existing.StackNotification(duration);
+            return existing;
+        }
+
+        return new NotificationEntry(source, notification, duration, Instance.GetAvailableTextPoolEntry(), fontType, stylingOptions);
+    }
+
+    private NotificationEntry FindStackableEntry(string source, string notification) =>
+            NotificationEntries.FirstOrDefault(entry => !entry.HasBeenDestroyed
+                                                       && entry.Duration > 0f
+                                                       && entry.Source == source
+                                                       && entry.Notification == notification);
 
     private TextPoolEntry GetAvailableTextPoolEntry()
     {
