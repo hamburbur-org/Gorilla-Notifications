@@ -12,6 +12,10 @@ public sealed class NotificationEntry
     internal readonly StylingOptions[] CachedStylingOptions;
 
     internal bool HasBeenDestroyed;
+    
+    internal int StackCount = 1;
+    
+    internal float StackWindow;
 
     internal NotificationEntry(string                               source, string notification, float duration,
                                NotificationController.TextPoolEntry textPoolEntry,
@@ -23,10 +27,10 @@ public sealed class NotificationEntry
         Source                  = source;
         Notification            = notification;
         Duration                = duration;
+        StackWindow             = duration;
         AssociatedTextPoolEntry = textPoolEntry;
 
-        textPoolEntry.Text.text     = $"[{Source}] {Notification}";
-        textPoolEntry.TextMesh.text = $"[{Source}] {Notification}";
+        UpdateDisplayedText();
 
         textPoolEntry.Text.font     = NotificationController.Instance.FontCache[fontType].Item1;
         textPoolEntry.TextMesh.font = NotificationController.Instance.FontCache[fontType].Item2;
@@ -111,9 +115,8 @@ public sealed class NotificationEntry
         Source       = newSource;
         Notification = newNotification;
         Duration     = newDuration;
-        
-            AssociatedTextPoolEntry.Text.text = $"[{Source}] {Notification}";
-            AssociatedTextPoolEntry.TextMesh.text = $"[{Source}] {Notification}";
+
+        UpdateDisplayedText();
 
         NotificationController.Instance.NotificationEntries.Remove(this);
         NotificationController.Instance.NotificationEntries.Add(this);
@@ -137,6 +140,28 @@ public sealed class NotificationEntry
     /// </summary>
     /// <param name="newSource">The new source of the notification, indicating where or who the notification originated from.</param>
     public void UpdateSource(string newSource) => UpdateNotification(newSource, Notification, Duration);
+
+    internal void StackNotification(float newDuration)
+    {
+        StackCount++;
+        Duration    = newDuration;
+        StackWindow = newDuration;
+
+        AssociatedTextPoolEntry.Text.color     = Color.white;
+        AssociatedTextPoolEntry.TextMesh.color = Color.white;
+
+        UpdateDisplayedText();
+    }
+
+    private void UpdateDisplayedText()
+    {
+        string displayText = StackCount > 1
+                ? $"[{Source}] {Notification} [<color=#808080>x{StackCount}</color>]"
+                : $"[{Source}] {Notification}";
+
+        AssociatedTextPoolEntry.Text.text     = displayText;
+        AssociatedTextPoolEntry.TextMesh.text = displayText;
+    }
 
     /// <summary>
     ///     Removes the notification from the active list and refreshes the display.
